@@ -12,7 +12,7 @@ import { useWriteContractFlow } from './useWriteContractFlow';
 import { tokenNameToConfig } from '../helpers/tokenNameToConfig';
 import { WriteHook, WriteHookParams } from '../types/hooks';
 
-// Approves a spender for an exact amount of a token, instead of the unlimited allowance of useApproveUnlimitedToken
+// Approves a spender for an exact amount of a token
 export const useApproveToken = ({
   name,
   addressToApprove,

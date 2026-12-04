@@ -48,13 +48,14 @@ export class ExecutivePage {
 
   async depositIntoChief() {
     await this.depositButton.click();
-    await this.depositApproveButton.click();
-    await expect(this.confirmTransactionText).toBeVisible();
+    await expect(this.depositIntoContractText).toBeVisible();
   }
 
   async depositSky(amount: string) {
+    // The amount is entered first, then exactly that amount is approved to the voting contract
     await expect(this.depositIntoContractText).toBeVisible();
     await this.skyInput.fill(amount);
+    await this.depositApproveButton.click();
     await this.depositSkyButton.click();
     await expect(this.confirmTransactionText).toBeVisible();
     await expect(this.transactionSuccessfulText).toBeVisible();
