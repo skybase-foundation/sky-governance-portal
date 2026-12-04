@@ -9,15 +9,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { NextApiRequest, NextApiResponse } from 'next';
 import { DEFAULT_NETWORK, SupportedNetworks } from 'modules/web3/constants/networks';
 import withApiHandler from 'modules/app/api/withApiHandler';
-import { getPollTally } from 'modules/polling/helpers/getPollTally';
+import { computePollTally, getCachedPollTally } from 'modules/polling/helpers/getPollTally';
 import { fetchSinglePoll } from 'modules/polling/api/fetchPollBy';
 import { pollHasStarted } from 'modules/polling/helpers/utils';
 import { PollTally } from 'modules/polling/types';
 import { ApiError } from 'modules/app/api/ApiError';
 import validateQueryParam from 'modules/app/api/validateQueryParam';
-import { getPollTallyCacheKey } from 'modules/cache/constants/cache-keys';
-import { cacheGet } from 'modules/cache/cache';
-import { ONE_WEEK_IN_MS, ONE_MINUTE_IN_MS } from 'modules/app/constants/time';
 
 // Returns a PollTally given a pollID
 
@@ -265,13 +262,10 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
   let tally: PollTally;
 
-  const cacheKey = getPollTallyCacheKey(pollId);
-  const cachedTally =
-    (await cacheGet(cacheKey, network, ONE_WEEK_IN_MS)) ||
-    (await cacheGet(cacheKey, network, ONE_MINUTE_IN_MS));
+  const cachedTally = await getCachedPollTally(pollId, network);
 
   if (cachedTally) {
-    tally = JSON.parse(cachedTally);
+    tally = cachedTally;
   } else {
     const poll = await fetchSinglePoll(network, pollId);
 
@@ -294,7 +288,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
 
       return res.status(200).json(emptyTally);
     }
-    tally = await getPollTally(poll, network);
+    tally = await computePollTally(poll, network);
   }
 
   res.setHeader('Cache-Control', 's-maxage=15, stale-while-revalidate');
