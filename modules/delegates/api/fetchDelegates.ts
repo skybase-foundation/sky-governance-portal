@@ -40,6 +40,7 @@ import getDelegatesCounts from '../helpers/getDelegatesCounts';
 import { filterDelegates } from '../helpers/filterDelegates';
 import { fetchDelegationMetrics } from './fetchDelegationMetrics';
 import { formatEther } from 'viem';
+import { filterVerifiedVoteDelegates } from './filterVerifiedVoteDelegates';
 
 function mergeDelegateInfo({
   onChainDelegate,
@@ -95,7 +96,7 @@ export async function fetchDelegate(
 export async function fetchAndMergeDelegates(
   network: SupportedNetworks
 ): Promise<[DelegateListItem[] | undefined, AllDelegatesEntryWithName[]]> {
-  const [{ data: githubDelegates }, allDelegateAddresses] = await Promise.all([
+  const [{ data: githubDelegates }, indexedDelegateAddresses] = await Promise.all([
     fetchGithubDelegates(network),
     fetchDelegateAddresses(network).catch(e => {
       logger.error(
@@ -107,6 +108,13 @@ export async function fetchAndMergeDelegates(
       return [];
     })
   ]);
+
+  // Users approve SKY to these addresses, so only the ones the factory created are listed
+  const allDelegateAddresses = await filterVerifiedVoteDelegates(
+    network,
+    indexedDelegateAddresses,
+    delegate => delegate.voteDelegate
+  );
 
   const allDelegatesWithNamesAndLinks = allDelegateAddresses.map(delegate => {
     const ghDelegate = githubDelegates?.find(
@@ -276,12 +284,17 @@ export async function fetchDelegatesPaginated({
     fetchDelegationMetrics(network)
   ]);
 
-  let combinedDelegates = [
-    // Include aligned delegates if the filter doesn't specify to only show shadow delegates
-    ...((delegateType !== DelegateTypeEnum.SHADOW && delegatesQueryRes.alignedDelegates) || []),
-    // Include shadow delegates if the filter doesn't specify to only show aligned delegates
-    ...((delegateType !== DelegateTypeEnum.ALIGNED && delegatesQueryRes.delegates) || [])
-  ];
+  // This page comes from its own indexer query, so its rows are checked against the factory too
+  let combinedDelegates = await filterVerifiedVoteDelegates(
+    network,
+    [
+      // Include aligned delegates if the filter doesn't specify to only show shadow delegates
+      ...((delegateType !== DelegateTypeEnum.SHADOW && delegatesQueryRes.alignedDelegates) || []),
+      // Include shadow delegates if the filter doesn't specify to only show aligned delegates
+      ...((delegateType !== DelegateTypeEnum.ALIGNED && delegatesQueryRes.delegates) || [])
+    ],
+    delegate => delegate.address
+  );
 
   const combinedDelegateOwnerAddresses = combinedDelegates.map(delegate =>
     delegate.ownerAddress.toLowerCase()
