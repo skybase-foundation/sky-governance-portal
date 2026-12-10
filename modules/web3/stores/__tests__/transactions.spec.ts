@@ -7,13 +7,12 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 */
 
 /* eslint @typescript-eslint/no-var-requires: "off" */
-import waitForExpect from 'wait-for-expect';
-
 import { TX_NOT_ENOUGH_FUNDS } from '../../helpers/errors';
 import { Mock, vi } from 'vitest';
 import { getPublicClient } from 'modules/web3/helpers/getPublicClient';
 
-waitForExpect.defaults.interval = 1;
+// Same polling the suite had under wait-for-expect: retry every 1ms, give up after 4.5s
+const waitForExpect = (assertion: () => void) => vi.waitFor(assertion, { timeout: 4500, interval: 1 });
 
 vi.mock('modules/web3/helpers/getPublicClient');
 

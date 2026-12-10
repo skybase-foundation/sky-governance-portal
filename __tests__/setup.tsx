@@ -16,9 +16,6 @@ vi.mock('modules/web3/helpers/ens');
 vi.mock('remark-gfm', () => ({
   default: () => null
 }));
-vi.mock('remark-html', () => ({
-  default: () => null
-}));
 vi.mock('remark-parse', () => ({
   default: () => null
 }));
