@@ -20,6 +20,7 @@ import { useNetwork } from 'modules/app/hooks/useNetwork';
 
 export default function DefaultVoteModalView({
   proposal,
+  title,
   close,
   vote,
   voteDisabled,
@@ -31,6 +32,7 @@ export default function DefaultVoteModalView({
   setHatChecked
 }: {
   proposal?: Proposal;
+  title?: string;
   close: () => void;
   vote: () => void;
   voteDisabled: boolean;
@@ -111,9 +113,12 @@ export default function DefaultVoteModalView({
         }}
       >
         <Text as="p" sx={{ fontSize: [3, 4], fontWeight: 'bold', mb: 3 }}>
-          {proposal ? proposal.title : 'Unknown Spell'}
+          {proposal ? proposal.title : title || 'Unknown Spell'}
         </Text>
-        <EtherscanLink hash={spellAddress} type="address" network={network} showAddress />
+        {/* The full address: it is the only thing that identifies the spell being voted for */}
+        <Box data-testid="vote-modal-spell-address" sx={{ fontSize: [1, 2] }}>
+          <EtherscanLink hash={spellAddress} type="address" network={network} showAddress showFullAddress />
+        </Box>
       </Flex>
       <Grid
         columns={[1, 3, 3, 3]}
