@@ -15,6 +15,7 @@ import useSWR, { useSWRConfig } from 'swr';
 import Icon from 'modules/app/components/Icon';
 import { useBreakpointIndex } from '@theme-ui/match-media';
 import { getExecutiveProposal, getGithubExecutives } from 'modules/executive/api/fetchExecutives';
+import { stripLeadingHeading } from 'lib/stripLeadingHeading';
 import { useSpellData } from 'modules/executive/hooks/useSpellData';
 import { useVotedProposals } from 'modules/executive/hooks/useVotedProposals';
 import { useHat } from 'modules/executive/hooks/useHat';
@@ -51,11 +52,6 @@ type Props = {
 };
 
 const INITIAL_SUPPORTERS_COUNT = 10;
-
-const editMarkdown = content => {
-  // hide the duplicate proposal title
-  return content.replace(/^<h1>.*<\/h1>|^<h2>.*<\/h2>/, '');
-};
 
 const ProposalTimingBanner = ({
   proposal,
@@ -246,7 +242,7 @@ const ProposalView = ({ proposal, spellDiffs }: Props): JSX.Element => {
                   <Box
                     key={'content'}
                     sx={{ variant: 'markdown.default', p: [3, 4] }}
-                    dangerouslySetInnerHTML={{ __html: editMarkdown(proposal.content) }}
+                    dangerouslySetInnerHTML={{ __html: stripLeadingHeading(proposal.content || '') }}
                   />,
                   <Box key={'spell'} sx={{ p: [3, 4] }}>
                     <SpellEffectsTab proposal={proposal} spellData={spellData} spellDiffs={spellDiffs} />
