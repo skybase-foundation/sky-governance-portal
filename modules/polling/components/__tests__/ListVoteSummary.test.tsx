@@ -29,6 +29,14 @@ describe('List vote summary', () => {
     expect(screen.getByText('Yes')).toBeInTheDocument();
   });
 
+  test('renders an option whose name is a number in the poll metadata', () => {
+    const numericPoll = { ...poll, options: { '0': 'Abstain', '1': 2024 } } as any as Poll;
+
+    render(<ListVoteSummary choices={[1]} poll={numericPoll} showOrdinal={false} />);
+
+    expect(screen.getByText('2024')).toBeInTheDocument();
+  });
+
   // An on-chain ballot can carry an option id the poll does not define
   test('renders a placeholder instead of throwing for an option the poll does not define', () => {
     render(<ListVoteSummary choices={[200]} poll={poll} showOrdinal={false} />);

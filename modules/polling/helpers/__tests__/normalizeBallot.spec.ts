@@ -49,6 +49,12 @@ describe('getPollOptionLabel', () => {
     expect(getPollOptionLabel(pollWith([0]), 1)).toEqual('Yes');
   });
 
+  it('returns a string for an option whose name is a number in the poll metadata', () => {
+    const poll = { options: { '0': 'Abstain', '1': 2024 } } as any as Poll;
+
+    expect(getPollOptionLabel(poll, 1)).toEqual('2024');
+  });
+
   it('returns a placeholder for an option the poll does not define', () => {
     expect(getPollOptionLabel(pollWith([0]), 200)).toEqual('Option 200');
   });
