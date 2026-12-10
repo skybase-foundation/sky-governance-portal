@@ -18,7 +18,7 @@ vi.mock('modules/gql/gqlRequest');
 
 // The polling contracts accept any option id, and anyone can vote on them directly. These
 // ballots never come from the portal UI, but the tally reads them from the chain all the same.
-// Raw choices are packed one option per byte, last option in the lowest byte:
+// Raw choices are packed one option per byte, first option in the lowest byte:
 const OUT_OF_RANGE_CHOICE = '200'; // [200]
 const VALID_AND_OUT_OF_RANGE_CHOICE = '51201'; // 0xC801 -> [1, 200]
 const ABSTAIN_AND_YES_CHOICE = '256'; // 0x0100 -> [0, 1]
@@ -172,5 +172,25 @@ describe('Fetch tally where no option has any SKY behind it', () => {
     const result = await fetchPollTally(approvalPoll, SupportedNetworks.MAINNET);
 
     expect(result).toEqual(expect.objectContaining({ winner: null, winningOptionName: 'None found' }));
+  });
+});
+
+// Option names come from the YAML of the poll, where an unquoted name such as 2024 is a number
+describe('Fetch tally for a poll whose option names are numbers in the metadata', () => {
+  it('returns the option names as strings', async () => {
+    const poll = {
+      ...singleChoicePoll,
+      options: { '0': 'Abstain', '1': 2024, '2': 2025 }
+    } as any as Poll;
+
+    mockVotes([
+      { voter: '0x123', choice: '1', sky: '60' },
+      { voter: '0x456', choice: '2', sky: '40' }
+    ]);
+
+    const result = await fetchPollTally(poll, SupportedNetworks.MAINNET);
+
+    expect(result.winningOptionName).toEqual('2024');
+    expect(result.results.map(option => option.optionName).sort()).toEqual(['2024', '2025', 'Abstain']);
   });
 });

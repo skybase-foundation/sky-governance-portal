@@ -18,6 +18,7 @@ import { InstantRunoffResults } from '../types/instantRunoff';
 import { extractSatisfiesComparison } from './victory_conditions/comparison';
 import { hasVictoryConditionInstantRunOff, isInputFormatSingleChoice } from '../helpers/utils';
 import { normalizeBallot } from '../helpers/normalizeBallot';
+import { getPollOptionLabel } from '../helpers/getPollOptionLabel';
 import { fetchVotesByAddressForPoll } from './fetchVotesByAddress';
 import { calculatePercentage } from 'lib/utils';
 import { formatEther, parseEther } from 'viem';
@@ -60,6 +61,13 @@ export function findWinner(condition: VictoryCondition, votes: PollTallyVote[], 
         results
       };
   }
+}
+
+// The name is left undefined for a winner the poll does not define (a default victory condition
+// pointing at a missing option), as before, so that no placeholder is announced as the winner.
+function winningOptionName(poll: Poll, winner: number | null): string {
+  if (winner === null) return 'None found';
+  return poll.options[winner] === undefined ? poll.options[winner] : getPollOptionLabel(poll, winner);
 }
 
 export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Promise<PollTally> {
@@ -244,7 +252,7 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
         optionId,
         winner: winnerOption.winner === optionId,
         skySupport: formatEther(skySupport).toString(),
-        optionName: poll.options[optionId],
+        optionName: getPollOptionLabel(poll, optionId),
         eliminated: instantRunoffOption?.eliminated,
         transfer: formatEther(instantRunoffOption?.transfer || 0n).toString(),
         firstPct,
@@ -265,7 +273,7 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
     numVoters: votesByAddress.length,
     totalSkyParticipation: formatEther(totalSkyParticipation).toString(),
     totalSkyActiveParticipation: formatEther(totalSkyActiveParticipation).toString(),
-    winningOptionName: winnerOption.winner !== null ? poll.options[winnerOption.winner] : 'None found',
+    winningOptionName: winningOptionName(poll, winnerOption.winner),
     results,
     rounds: winnerOption.results?.rounds,
     votesByAddress
