@@ -89,6 +89,7 @@ const PollingCreate = (): React.ReactElement => {
   const [poll, setPoll] = useState<Poll | undefined>();
   const [pollErrors, setPollErrors] = useState<string[]>([]);
   const [contentHtml, setContentHtml] = useState<string>('');
+  const previewBody = stripLeadingHeading(contentHtml);
   const [creating, setCreating] = useState(false);
   const { account } = useAccount();
   const network = useNetwork();
@@ -225,12 +226,14 @@ const PollingCreate = (): React.ReactElement => {
                     <Label>Proposal</Label>
                     <CreateText>
                       <Box sx={{ variant: 'markdown.default', p: [3, 4] }}>
-                        {/* The title of the frontmatter replaces the one in the content. It is
-                            author input, so it is rendered as text and never as HTML. */}
-                        <h2 data-testid="poll-create-preview-title">{poll?.title}</h2>
+                        {/* The title of the frontmatter replaces the one that opens the content.
+                            It is author input, so it is rendered as text and never as HTML. */}
+                        {poll?.title && previewBody !== contentHtml && (
+                          <h2 data-testid="poll-create-preview-title">{poll.title}</h2>
+                        )}
                         <Box
                           sx={{ variant: 'markdown.default' }}
-                          dangerouslySetInnerHTML={{ __html: stripLeadingHeading(contentHtml) }}
+                          dangerouslySetInnerHTML={{ __html: previewBody }}
                         />
                       </Box>
                     </CreateText>
