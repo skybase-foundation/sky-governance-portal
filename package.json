@@ -19,6 +19,7 @@
     "prettier": "prettier --config .prettierrc --write pages/ modules/ lib/",
     "lint": "eslint 'pages/**/*.{ts,tsx}' 'modules/**/*.{ts,tsx}' 'lib/**/*.{js,ts,tsx}' next.config.js",
     "generate": "wagmi generate",
+    "knip": "knip",
     "e2e": "playwright test --trace on",
     "e2e:ui": "playwright test --ui"
   },
@@ -55,7 +56,6 @@
     "react-dom": "^18.3.1",
     "react-loading-skeleton": "^2.0.1",
     "react-toastify": "^11.0.5",
-    "recharts": "2.9.0",
     "rehype-sanitize": "^5.0.1",
     "rehype-stringify": "^9.0.3",
     "remark-gfm": "^3.0.1",
@@ -95,6 +95,7 @@
     "eslint-plugin-testing-library": "^7.16.2",
     "happy-dom": "^20.8.9",
     "husky": "^6.0.0",
+    "knip": "^6.51.0",
     "node-mocks-http": "^1.11.0",
     "prettier": "^2.0.5",
     "typescript": "^5.1.2",
