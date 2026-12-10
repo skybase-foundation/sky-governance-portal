@@ -25,12 +25,14 @@ type Props = {
   spellDetails: SpellData | null | undefined;
   // Title of the published executive proposal this address belongs to, if any
   publishedTitle: string | null;
+  publishedListChecked: boolean;
 };
 
 export default function CustomSpellAddress({
   spellAddress,
   spellDetails,
-  publishedTitle
+  publishedTitle,
+  publishedListChecked
 }: Props): JSX.Element {
   const [voting, setVoting] = useState(false);
   const network = useNetwork();
@@ -46,6 +48,11 @@ export default function CustomSpellAddress({
   const hasVotedFor =
     votedProposals &&
     !!votedProposals.find(proposalAddress => proposalAddress.toLowerCase() === spellAddress?.toLowerCase());
+
+  // The published list is read for the default network. On any other network the vote goes to
+  // a different chief, so that list says nothing about the address.
+  const publishedCheckAvailable = publishedListChecked && network === DEFAULT_NETWORK.network;
+  const confirmedTitle = publishedCheckAvailable ? publishedTitle : null;
 
   const handleVote = () => {
     setVoting(true);
@@ -67,14 +74,16 @@ export default function CustomSpellAddress({
             <EtherscanLink showAddress showFullAddress type="address" hash={spellAddress} network={network} />
           </Box>
         )}
-        {publishedTitle ? (
+        {confirmedTitle ? (
           <Text as="p" data-testid="custom-spell-published" sx={{ mb: 3 }}>
-            Published executive proposal: <strong>{publishedTitle}</strong>
+            Published executive proposal: <strong>{confirmedTitle}</strong>
           </Text>
         ) : (
           <Alert variant="warning" data-testid="custom-spell-unpublished" sx={{ mb: 3 }}>
-            This address does not match any published executive proposal. Check every character of the address
-            above against a source you trust before voting.
+            {publishedCheckAvailable
+              ? 'This address is not among the latest published executive proposals.'
+              : 'This address could not be checked against the published executive proposals.'}{' '}
+            Check every character of the address above against a source you trust before voting.
           </Alert>
         )}
         <Flex sx={{ alignItems: 'center' }}>
@@ -112,7 +121,7 @@ export default function CustomSpellAddress({
       {voting && spellAddress && (
         <VoteModal
           address={spellAddress}
-          title={publishedTitle || undefined}
+          title={confirmedTitle || undefined}
           close={() => setVoting(false)}
         />
       )}

@@ -113,7 +113,7 @@ export default function DefaultVoteModalView({
         }}
       >
         <Text as="p" sx={{ fontSize: [3, 4], fontWeight: 'bold', mb: 3 }}>
-          {proposal ? proposal.title : title || 'Unknown Spell'}
+          {proposal?.title || title || 'Unknown Spell'}
         </Text>
         {/* The full address: it is the only thing that identifies the spell being voted for */}
         <Box data-testid="vote-modal-spell-address" sx={{ fontSize: [1, 2] }}>
