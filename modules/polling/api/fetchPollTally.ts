@@ -17,6 +17,7 @@ import { extractWinnerDefault } from './victory_conditions/default';
 import { InstantRunoffResults } from '../types/instantRunoff';
 import { extractSatisfiesComparison } from './victory_conditions/comparison';
 import { hasVictoryConditionInstantRunOff, isInputFormatSingleChoice } from '../helpers/utils';
+import { normalizeBallot } from '../helpers/normalizeBallot';
 import { fetchVotesByAddressForPoll } from './fetchVotesByAddress';
 import { calculatePercentage } from 'lib/utils';
 import { formatEther, parseEther } from 'viem';
@@ -82,9 +83,17 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
   // closes the vote-amplification vector (Immunefi #82775). Other formats (ranked-choice,
   // approval) legitimately carry multiple distinct options and are left untouched.
   // isInputFormatSingleChoice also handles the legacy string-shaped inputFormat.
-  const votesByAddress = isInputFormatSingleChoice(poll.parameters)
+  const wellFormedVotes = isInputFormatSingleChoice(poll.parameters)
     ? rawVotesByAddress.filter(vote => vote.ballot.length === 1)
     : rawVotesByAddress;
+
+  // Membership guard: the chain accepts any option id, so each ballot is checked against the
+  // poll definition. A ballot left with no valid option is not a vote on this poll and is
+  // discarded, so it counts towards neither the voters nor the participation. The normalized
+  // ballots are the only ones used from here on, for the winner and for the displayed support.
+  const votesByAddress = wellFormedVotes
+    .map(vote => ({ ...vote, ballot: normalizeBallot(vote.ballot, poll) }))
+    .filter(vote => vote.ballot.length > 0);
 
   // Abstain
   const abstain = poll.parameters.inputFormat.abstain ? poll.parameters.inputFormat.abstain : [0];

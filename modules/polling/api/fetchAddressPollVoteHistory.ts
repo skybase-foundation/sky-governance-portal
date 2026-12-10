@@ -11,6 +11,7 @@ import { PollVoteHistory } from '../types/pollVoteHistory';
 import { getPollList } from './fetchPolls';
 import { fetchAllCurrentVotes } from './fetchAllCurrentVotes';
 import { PollTallyVote } from '../types';
+import { getPollOptionLabel } from '../helpers/getPollOptionLabel';
 
 export async function fetchAddressPollVoteHistory(
   address: string,
@@ -35,7 +36,7 @@ export async function fetchAddressPollVoteHistory(
       const optionValue: string[] = [];
       if (pollVote.ballot && pollVote.ballot.length > 0) {
         pollVote.ballot.forEach(option => {
-          optionValue.push(poll.options[option]);
+          optionValue.push(getPollOptionLabel(poll, option));
         });
       }
 
