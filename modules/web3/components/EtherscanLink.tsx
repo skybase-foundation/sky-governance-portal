@@ -14,12 +14,14 @@ import { getEtherscanLink } from '../helpers/getEtherscanLink';
 import Icon from 'modules/app/components/Icon';
 import { formatAddress } from 'lib/utils';
 import React from 'react';
+import { getAddress, isAddress } from 'viem';
 
 export default function EtherscanLink({
   network,
   hash,
   type,
   showAddress = false,
+  showFullAddress = false,
   showBlockExplorerName = true,
   prefix = 'View on ',
   suffix = '',
@@ -29,6 +31,10 @@ export default function EtherscanLink({
   hash: string;
   type: 'transaction' | 'address';
   showAddress?: boolean;
+  // Shows the whole checksummed address instead of the shortened one. Use it wherever the
+  // address identifies what the user is about to sign: the shortened form can be matched by
+  // a look-alike address.
+  showFullAddress?: boolean;
   showBlockExplorerName?: boolean;
   prefix?: string;
   suffix?: string;
@@ -44,7 +50,12 @@ export default function EtherscanLink({
         <Text
           sx={{ color: 'inherit', display: 'flex', alignItems: 'center', width: '100%', ...(styles || {}) }}
         >
-          {showAddress && formatAddress(hash)}
+          {showAddress && !showFullAddress && formatAddress(hash)}
+          {showAddress && showFullAddress && (
+            <Text as="span" sx={{ wordBreak: 'break-all' }}>
+              {isAddress(hash, { strict: false }) ? getAddress(hash) : hash}
+            </Text>
+          )}
           {!showAddress && (
             <React.Fragment>
               {isGasless && <Icon name="lightningBolt" color="primary" sx={{ size: 3, mr: 1 }} />}

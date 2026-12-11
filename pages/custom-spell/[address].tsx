@@ -7,25 +7,33 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 */
 
 import { useEffect } from 'react';
-import { Button, Card, Flex, Text, Heading, Box } from 'theme-ui';
+import { Alert, Button, Card, Flex, Text, Heading, Box } from 'theme-ui';
 import PrimaryLayout from 'modules/app/components/layout/layouts/Primary';
 import { useState } from 'react';
 import { useAccount } from 'modules/app/hooks/useAccount';
 import { useVotedProposals } from 'modules/executive/hooks/useVotedProposals';
 import VoteModal from 'modules/executive/components/VoteModal';
-import { analyzeSpell } from 'modules/executive/api/analyzeSpell';
 import { SpellData } from 'modules/executive/types';
 import { DEFAULT_NETWORK } from 'modules/web3/constants/networks';
 import { SpellDetailsOverview } from 'modules/executive/components/SpellDetailsOverview';
 import EtherscanLink from 'modules/web3/components/EtherscanLink';
 import { useNetwork } from 'modules/app/hooks/useNetwork';
+import { fetchCustomSpell } from 'modules/executive/api/fetchCustomSpell';
 
 type Props = {
   spellAddress: string;
   spellDetails: SpellData | null | undefined;
+  // Title of the published executive proposal this address belongs to, if any
+  publishedTitle: string | null;
+  publishedListChecked: boolean;
 };
 
-export default function CustomSpellAddress({ spellAddress, spellDetails }: Props): JSX.Element {
+export default function CustomSpellAddress({
+  spellAddress,
+  spellDetails,
+  publishedTitle,
+  publishedListChecked
+}: Props): JSX.Element {
   const [voting, setVoting] = useState(false);
   const network = useNetwork();
   const { account, votingAccount } = useAccount();
@@ -40,6 +48,11 @@ export default function CustomSpellAddress({ spellAddress, spellDetails }: Props
   const hasVotedFor =
     votedProposals &&
     !!votedProposals.find(proposalAddress => proposalAddress.toLowerCase() === spellAddress?.toLowerCase());
+
+  // The published list is read for the default network. On any other network the vote goes to
+  // a different chief, so that list says nothing about the address.
+  const publishedCheckAvailable = publishedListChecked && network === DEFAULT_NETWORK.network;
+  const confirmedTitle = publishedCheckAvailable ? publishedTitle : null;
 
   const handleVote = () => {
     setVoting(true);
@@ -58,8 +71,20 @@ export default function CustomSpellAddress({ spellAddress, spellDetails }: Props
       <Card>
         {spellAddress && (
           <Box sx={{ fontSize: [1, 4], mb: 3 }}>
-            <EtherscanLink showAddress type="address" hash={spellAddress} network={network} />
+            <EtherscanLink showAddress showFullAddress type="address" hash={spellAddress} network={network} />
           </Box>
+        )}
+        {confirmedTitle ? (
+          <Text as="p" data-testid="custom-spell-published" sx={{ mb: 3 }}>
+            Published executive proposal: <strong>{confirmedTitle}</strong>
+          </Text>
+        ) : (
+          <Alert variant="warning" data-testid="custom-spell-unpublished" sx={{ mb: 3 }}>
+            {publishedCheckAvailable
+              ? 'This address is not among the latest published executive proposals.'
+              : 'This address could not be checked against the published executive proposals.'}{' '}
+            Check every character of the address above against a source you trust before voting.
+          </Alert>
         )}
         <Flex sx={{ alignItems: 'center' }}>
           <Button disabled={!spellAddress || !account} onClick={handleVote} sx={{ mr: 3 }}>
@@ -93,27 +118,23 @@ export default function CustomSpellAddress({ spellAddress, spellDetails }: Props
           </Card>
         </>
       )}
-      {voting && spellAddress && <VoteModal address={spellAddress} close={() => setVoting(false)} />}
+      {voting && spellAddress && (
+        <VoteModal
+          address={spellAddress}
+          title={confirmedTitle || undefined}
+          close={() => setVoting(false)}
+        />
+      )}
     </PrimaryLayout>
   );
 }
 
 export async function getServerSideProps({ params }) {
-  const spellAddress = (params || {})['address'] as string;
-  const data = await analyzeSpell(spellAddress, DEFAULT_NETWORK.network);
+  const customSpell = await fetchCustomSpell((params || {})['address'], DEFAULT_NETWORK.network);
 
-  let spellDetails;
-
-  if (data && data.executiveHash === undefined) {
-    spellDetails = null;
-  } else {
-    spellDetails = data;
+  if (!customSpell) {
+    return { notFound: true };
   }
 
-  return {
-    props: {
-      spellAddress,
-      spellDetails
-    }
-  };
+  return { props: customSpell };
 }
