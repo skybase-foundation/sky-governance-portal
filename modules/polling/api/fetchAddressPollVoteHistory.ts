@@ -12,6 +12,7 @@ import { getPollList } from './fetchPolls';
 import { fetchAllCurrentVotes } from './fetchAllCurrentVotes';
 import { PollTallyVote } from '../types';
 import { getPollOptionLabel } from '../helpers/getPollOptionLabel';
+import { getCountedBallot } from '../helpers/utils';
 
 export async function fetchAddressPollVoteHistory(
   address: string,
@@ -33,17 +34,18 @@ export async function fetchAddressPollVoteHistory(
         return null;
       }
 
-      const optionValue: string[] = [];
-      if (pollVote.ballot && pollVote.ballot.length > 0) {
-        pollVote.ballot.forEach(option => {
-          optionValue.push(getPollOptionLabel(poll, option));
-        });
+      // Same ballot the tally of the poll counts. A ballot the tally discards is not a vote, so
+      // it is left out of the history and of the participation stats built from it.
+      const ballot = getCountedBallot(pollVote.ballot || [], poll);
+      if (ballot.length === 0) {
+        return null;
       }
 
       return {
         ...pollVote,
+        ballot,
         poll,
-        optionValue
+        optionValue: ballot.map(option => getPollOptionLabel(poll, option))
       };
     })
   );
