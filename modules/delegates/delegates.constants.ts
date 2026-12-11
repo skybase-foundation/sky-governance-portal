@@ -11,12 +11,6 @@ export enum DelegateStatusEnum {
   shadow = 'shadow'
 }
 
-export enum SKYWeightTimeRanges {
-  day = 'day',
-  week = 'week',
-  month = 'month'
-}
-
 export enum DelegateTypeEnum {
   ALIGNED = 'ALIGNED',
   SHADOW = 'SHADOW',
@@ -25,7 +19,7 @@ export enum DelegateTypeEnum {
 
 export enum DelegateOrderByEnum {
   SKY = 'totalDelegated',
-  DELEGATORS = 'delegators', 
+  DELEGATORS = 'delegators',
   DATE = 'blockTimestamp',
   RANDOM = 'random'
 }

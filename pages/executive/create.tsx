@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { getAddress } from 'viem';
 import { matterWrapper } from 'lib/matter';
 import { markdownToHtml } from 'lib/markdown';
+import { stripLeadingHeading } from 'lib/stripLeadingHeading';
 import { SupportedNetworks } from 'modules/web3/constants/networks';
 import { HeadComponent } from 'modules/app/components/layout/Head';
 import EtherscanLink from 'modules/web3/components/EtherscanLink';
@@ -43,11 +44,6 @@ const ExecutiveCreate = (): JSX.Element => {
   ];
 
   const isValidUrl = url.match(URL_REGEX);
-
-  const editMarkdown = content => {
-    // hide the duplicate proposal title
-    return content.replace(/^<h1>.*<\/h1>|^<h2>.*<\/h2>/, '');
-  };
 
   const getFieldsFromUrl = async () => {
     let metadata, execMarkdown;
@@ -211,7 +207,7 @@ const ExecutiveCreate = (): JSX.Element => {
                       <TD>
                         <Box
                           sx={{ variant: 'markdown.default', p: [3, 4] }}
-                          dangerouslySetInnerHTML={{ __html: editMarkdown(markdown) }}
+                          dangerouslySetInnerHTML={{ __html: stripLeadingHeading(markdown) }}
                         />
                       </TD>
                     </tr>

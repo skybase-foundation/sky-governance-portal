@@ -9,6 +9,8 @@ export class DelegatePage {
   private highestFirstOption: any;
   private delegateButton: any;
   private approveDelegateButton: any;
+  private approveDelegateText: any;
+  private delegateContractAddress: any;
   private confirmTransactionButton: any;
   private confirmTransactionText: any;
   private depositText: any;
@@ -33,7 +35,9 @@ export class DelegatePage {
     this.sortDropdown = this.page.locator('[data-reach-listbox-input] [role="button"]');
     this.highestFirstOption = this.page.locator('li[role="option"]:has-text("SKY delegated: highest first")');
     this.delegateButton = this.page.locator('[data-testid="button-delegate"]:enabled');
-    this.approveDelegateButton = this.page.locator('button:has-text("Approve Delegate Contract")');
+    this.approveDelegateButton = this.page.locator('button:has-text("Approve")');
+    this.approveDelegateText = this.page.locator('text=Approve Delegate Contract');
+    this.delegateContractAddress = this.page.locator('[data-testid="delegate-contract-address"]');
     this.confirmTransactionButton = this.page.locator('button:has-text("Confirm Transaction")');
     this.confirmTransactionText = this.page.locator('text=Confirm Transaction');
     this.depositText = this.page.locator('text=Deposit into delegate contract');
@@ -62,12 +66,15 @@ export class DelegatePage {
 
   async delegate(amount: string) {
     await this.delegateButton.first().click();
-    await this.approveDelegateButton.click();
-    await expect(this.confirmTransactionText).toBeVisible();
 
+    // The amount is entered first, then exactly that amount is approved to the delegate contract
     await expect(this.depositText).toBeVisible();
     await this.skyInput.fill(amount);
     await this.depositSkyButton.click();
+
+    await expect(this.approveDelegateText).toBeVisible();
+    await expect(this.delegateContractAddress).toBeVisible();
+    await this.approveDelegateButton.click();
 
     await expect(this.delegatingText).toBeVisible();
     await this.confirmTransactionButton.click();

@@ -47,16 +47,7 @@ import { DialogOverlay, DialogContent } from 'modules/app/components/Dialog';
 import BoxWithClose from 'modules/app/components/BoxWithClose';
 import { PollOrderByEnum, SKY_PORTAL_START_DATE_MAINNET } from 'modules/polling/polling.constants';
 import { useNetwork } from 'modules/app/hooks/useNetwork';
-
-const editMarkdown = (content: string) => {
-  // hide the duplicate proposal title
-  return (
-    content
-      .replace(/^<h1>.*<\/h1>|^<h2>.*<\/h2>/, '')
-      // fixes issue with older images that are too large
-      .replace(/(<img)(.*src=".*")(>)/g, '$1 width="100%"$2$3')
-  );
-};
+import { stripLeadingHeading } from 'lib/stripLeadingHeading';
 
 const PollView = ({ poll }: { poll: Poll }) => {
   const prevSlug = poll.ctx?.prev?.slug;
@@ -333,7 +324,7 @@ const PollView = ({ poll }: { poll: Poll }) => {
                   <Box
                     data-testid="poll-detail"
                     sx={{ variant: 'markdown.default', p: [3, 4] }}
-                    dangerouslySetInnerHTML={{ __html: editMarkdown(poll.content) }}
+                    dangerouslySetInnerHTML={{ __html: stripLeadingHeading(poll.content) }}
                   />
                 </div>
               ]}

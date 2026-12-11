@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { Input, Text, Button, Box, Flex } from 'theme-ui';
 import Skeleton from 'modules/app/components/SkeletonThemed';
 import { formatValue } from 'lib/string';
-import { parseEther } from 'viem';
+import { formatEther, parseEther } from 'viem';
 import logger from 'lib/logger';
 
 export type SkyTokenInputProps = {
@@ -34,7 +34,8 @@ export function SkyTokenInput({
   balanceText = 'SKY Balance:',
   value
 }: SkyTokenInputProps): React.ReactElement {
-  const [currentValueStr, setCurrentValueStr] = useState('');
+  // Seeded from the value, so an amount the parent kept is still displayed when the input is mounted again
+  const [currentValueStr, setCurrentValueStr] = useState(value ? formatEther(value) : '');
   const [errorInvalidFormat, setErrorInvalidFormat] = useState(false);
 
   function updateValue(e: { currentTarget: { value: string } }) {

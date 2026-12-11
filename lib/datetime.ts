@@ -6,10 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 */
 
-import { formatDistance, format as formatDate } from 'date-fns';
+import { formatDistance } from 'date-fns';
 import { format, utcToZonedTime } from 'date-fns-tz';
-
-export const SECONDS_PER_YEAR = 365 * 24 * 60 * 60;
 
 export const formatDateWithTime = (dateString: Date | undefined | number | string): string => {
   if (!dateString) return '';
@@ -45,19 +43,3 @@ export const formatTimeAgo = (dateString: Date | undefined | number | string): s
     return '--';
   }
 };
-
-export const isoDateConversion = isoDate => {
-  if (isoDate) {
-    const d = isoDate.split(/[-T:]/);
-    return new Date(d[0], d[1] - 1, d[2], d[3], d[4]);
-  } else {
-    return isoDate;
-  }
-};
-
-export const formatIsoDateConversion = date =>
-  parseInt(
-    formatDate(new Date(isoDateConversion(date)), 'D', {
-      useAdditionalDayOfYearTokens: true
-    })
-  );
