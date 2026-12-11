@@ -227,6 +227,7 @@ const PollingReview = ({ polls: activePolls, activePollIds, tags }: PollingRevie
                         account={account}
                         activePollCount={activePollIds.length}
                         activePollIds={activePollIds}
+                        polls={activePolls}
                         ballotPollIds={ballotPollIds}
                       />
                     )}
@@ -238,6 +239,7 @@ const PollingReview = ({ polls: activePolls, activePollIds, tags }: PollingRevie
                         <ActivePollsBox
                           activePollCount={activePollIds.length}
                           activePollIds={activePollIds}
+                          polls={activePolls}
                           voted
                         >
                           <Box p={3}>
@@ -316,6 +318,7 @@ const PollingReview = ({ polls: activePolls, activePollIds, tags }: PollingRevie
                     account={account}
                     activePollCount={activePollIds.length}
                     activePollIds={activePollIds}
+                    polls={activePolls}
                     ballotPollIds={ballotPollIds}
                   />
                 </Box>
@@ -325,7 +328,12 @@ const PollingReview = ({ polls: activePolls, activePollIds, tags }: PollingRevie
                   <Heading mb={2} variant="microHeading" sx={{ lineHeight: '33px' }}>
                     Share all your votes
                   </Heading>
-                  <ActivePollsBox activePollCount={activePollIds.length} activePollIds={activePollIds} voted>
+                  <ActivePollsBox
+                    activePollCount={activePollIds.length}
+                    activePollIds={activePollIds}
+                    polls={activePolls}
+                    voted
+                  >
                     <Box p={3}>
                       <Button sx={{ width: '100%' }} onClick={() => toggleShareModal()}>
                         <Flex sx={{ alignItems: 'center', justifyContent: 'center' }}>

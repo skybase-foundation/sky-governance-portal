@@ -41,6 +41,10 @@ export function extractWinnerPlurality(currentVotes: PollTallyVote[]): number | 
     }
   }
 
-  const winner = sortedOptions.length > 0 ? sortedOptions[0].option : null;
-  return winner;
+  // An option nobody backed with any SKY has not won anything
+  if (sortedOptions.length === 0 || sortedOptions[0].skySupport === 0n) {
+    return null;
+  }
+
+  return sortedOptions[0].option;
 }

@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { Box, Card, Divider, Flex } from 'theme-ui';
 import BallotPollBar from '../BallotPollBar';
+import { PollListItem } from '../../types';
 import VotingWeight from '../VotingWeight';
 
 const ReviewBoxCard = ({ children }) => (
@@ -19,17 +20,24 @@ const ReviewBoxCard = ({ children }) => (
 export default function ActivePollsBox({
   activePollCount,
   activePollIds,
+  polls,
   children,
   voted
 }: {
   activePollCount: number;
   activePollIds: number[];
+  polls: PollListItem[];
   voted?: boolean;
   children: React.ReactNode;
 }): React.ReactElement {
   return (
     <ReviewBoxCard>
-      <BallotPollBar activePollCount={activePollCount} activePollIds={activePollIds} voted={voted} />
+      <BallotPollBar
+        activePollCount={activePollCount}
+        activePollIds={activePollIds}
+        polls={polls}
+        voted={voted}
+      />
       <Divider />
       <Box sx={{ px: 3, py: 2, mb: 1 }}>
         <VotingWeight />

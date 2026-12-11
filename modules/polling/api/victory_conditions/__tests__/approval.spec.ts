@@ -76,4 +76,21 @@ describe('Extract winner condition approval', () => {
 
     expect(winner).toEqual(null);
   });
+
+  it('returns null when the leading option has no sky behind it', async () => {
+    const votes: PollTallyVote[] = [
+      {
+        skySupport: 0,
+        optionIdRaw: 1,
+        ballot: [1],
+        blockTimestamp: 1,
+        chainId: 1,
+        hash: '',
+        voter: '',
+        pollId: 1
+      }
+    ];
+
+    expect(extractWinnerApproval(votes)).toEqual(null);
+  });
 });

@@ -7,6 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 */
 
 import { PollInputFormat, PollResultDisplay, PollVictoryConditions } from '../polling.constants';
+import { normalizeBallot } from './normalizeBallot';
 import {
   Poll,
   PollParameters,
@@ -126,10 +127,33 @@ export function isInputFormatSingleChoice(parameters: PollParameters): boolean {
     parameters.inputFormat === PollInputFormat.singleChoice
   );
 }
+
+// The ballot as the tally counts it, or an empty array when the tally does not count it at all.
+// Every reader of on-chain votes goes through this, so that the tally, the vote history, the
+// participation stats and the "already voted" checks agree on who voted and for what.
+//  - Cardinality: a single-choice poll must carry exactly one option per ballot. A ballot that
+//    decodes to a different number of options is malformed for this format and is discarded, so
+//    a voter cannot split or multiply their weight across options. Together with the
+//    deduplication in parseRawOptionId this closes the vote-amplification vector (Immunefi
+//    #82775). Other formats (ranked-choice, approval) legitimately carry several options.
+//    isInputFormatSingleChoice also handles the legacy string-shaped inputFormat.
+//  - Membership: the chain accepts any option id, so the ballot is checked against the poll
+//    definition (see normalizeBallot). A ballot left with no valid option is not a vote.
+export function getCountedBallot(
+  ballot: number[],
+  poll: Pick<Poll | PollListItem, 'options' | 'parameters'>
+): number[] {
+  if (isInputFormatSingleChoice(poll.parameters) && ballot.length !== 1) return [];
+  return normalizeBallot(ballot, poll);
+}
+
+// The user's current vote on the poll as the tally counts it, null if they have none.
 export function extractCurrentPollVote(
   poll: PollListItem | Poll,
   allUserVotes: PollTallyVote[] | undefined
 ): number[] | null {
   const currentVote = allUserVotes?.find(_poll => _poll.pollId === poll.pollId);
-  return currentVote?.ballot || null;
+  if (!currentVote?.ballot) return null;
+  const ballot = getCountedBallot(currentVote.ballot, poll);
+  return ballot.length > 0 ? ballot : null;
 }

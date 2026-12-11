@@ -25,6 +25,10 @@ export async function ballotIncludesAlreadyVoted(
     const addressToUseAsVoter = voteDelegateAddress ? voteDelegateAddress : voter;
 
     const voteHistory = await fetchAllCurrentVotes(addressToUseAsVoter, network);
+    // Any on-chain vote counts here, including one the tally discards (see getCountedBallot).
+    // This guards the relayer rather than the tally: if a discarded ballot left the poll
+    // unvoted, an address could have the relayer pay for the same poll again and again, by
+    // relaying such a ballot or by casting one directly after each relayed vote.
     const votedPollIds = voteHistory.map(v => v.pollId);
     const areUnvoted = pollIds.map(pollId => !votedPollIds.includes(parseInt(pollId)));
 
