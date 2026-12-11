@@ -117,34 +117,24 @@ describe('ballotIncludesAlreadyVoted', () => {
     expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1'])).toBe(true);
   });
 
-  it('is false when the only votes on the polls are ones the tally does not count', async () => {
-    mockVotes([voteOf(1, [200]), voteOf(2, ABSTAIN_AND_YES)]);
+  // The relayer guard counts any on-chain vote, otherwise a discarded ballot would let an
+  // address have the relayer pay for the same poll repeatedly.
+  it('is true for a poll whose only vote is one the tally does not count', async () => {
+    mockVotes([voteOf(1, [200])]);
+    expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1'])).toBe(true);
 
-    expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1', '2'])).toBe(false);
+    mockVotes([voteOf(2, ABSTAIN_AND_YES)]);
+    expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['2'])).toBe(true);
   });
 
-  it('is true when any of the polls has a counted vote', async () => {
-    mockVotes([voteOf(1, [200]), voteOf(3, [2])]);
-
-    expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1', '3'])).toBe(true);
-  });
-
-  it('is false for polls the address has not voted on, without loading the poll list', async () => {
+  it('is false for polls the address has not voted on', async () => {
     mockVotes([voteOf(3, [2])]);
 
     expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1'])).toBe(false);
-    expect(getPollList).not.toHaveBeenCalled();
   });
 
-  it('counts a vote on a poll missing from the poll list as voted', async () => {
-    mockVotes([voteOf(99, [200])]);
-
-    expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['99'])).toBe(true);
-  });
-
-  it('fails closed when the poll list cannot be loaded', async () => {
-    mockVotes([voteOf(1, [200])]);
-    (getPollList as Mock).mockRejectedValue(new Error('down'));
+  it('fails closed when the votes cannot be loaded', async () => {
+    (fetchAllCurrentVotes as Mock).mockRejectedValue(new Error('down'));
 
     expect(await ballotIncludesAlreadyVoted(ADDRESS, SupportedNetworks.MAINNET, ['1'])).toBe(true);
   });

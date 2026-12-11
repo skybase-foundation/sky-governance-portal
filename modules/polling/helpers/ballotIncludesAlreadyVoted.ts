@@ -8,8 +8,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { SupportedNetworks } from 'modules/web3/constants/networks';
 import { fetchAllCurrentVotes } from 'modules/polling/api/fetchAllCurrentVotes';
-import { getPollList } from 'modules/polling/api/fetchPolls';
-import { getCountedBallot } from 'modules/polling/helpers/utils';
 import logger from 'lib/logger';
 import { networkNameToChainId } from 'modules/web3/helpers/chain';
 import { getDelegateContractAddress } from 'modules/delegates/helpers/getDelegateContractAddress';
@@ -27,19 +25,14 @@ export async function ballotIncludesAlreadyVoted(
     const addressToUseAsVoter = voteDelegateAddress ? voteDelegateAddress : voter;
 
     const voteHistory = await fetchAllCurrentVotes(addressToUseAsVoter, network);
-    const requestedPollIds = pollIds.map(pollId => parseInt(pollId));
-    const votesOnRequestedPolls = voteHistory.filter(vote => requestedPollIds.includes(vote.pollId));
-    if (votesOnRequestedPolls.length === 0) return false;
+    // Any on-chain vote counts here, including one the tally discards (see getCountedBallot).
+    // This guards the relayer rather than the tally: if a discarded ballot left the poll
+    // unvoted, an address could have the relayer pay for the same poll again and again, by
+    // relaying such a ballot or by casting one directly after each relayed vote.
+    const votedPollIds = voteHistory.map(v => v.pollId);
+    const areUnvoted = pollIds.map(pollId => !votedPollIds.includes(parseInt(pollId)));
 
-    // Only a ballot the tally counts is a vote: one it discards (option ids the poll does not
-    // define, or the wrong number of options for a single-choice poll) leaves the poll unvoted.
-    // A poll missing from the list cannot be checked, so a vote on it still counts as voted.
-    const polls = await getPollList(network);
-
-    return votesOnRequestedPolls.some(vote => {
-      const poll = polls.find(p => p.pollId === vote.pollId);
-      return !poll || getCountedBallot(vote.ballot, poll).length > 0;
-    });
+    return areUnvoted.includes(false);
   } catch (err) {
     logger.error(err);
 
