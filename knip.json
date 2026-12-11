@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["lib/csp.js!", "wagmi.config.ts!", "scripts/**/*.mjs!"],
+  "project": [
+    "**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}!",
+    "!**/__tests__/**!",
+    "!**/mocks/**!",
+    "!playwright/**!"
+  ],
+  "ignore": ["modules/contracts/generated.ts"],
+  "ignoreDependencies": ["babel-plugin-superjson-next!", "superjson!"],
+  "babel": true
+}

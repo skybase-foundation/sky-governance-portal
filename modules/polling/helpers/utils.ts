@@ -133,7 +133,3 @@ export function extractCurrentPollVote(
   const currentVote = allUserVotes?.find(_poll => _poll.pollId === poll.pollId);
   return currentVote?.ballot || null;
 }
-
-export function findPollById(pollList: Poll[], pollId: string): Poll | undefined {
-  return pollList.find((poll: Poll) => parseInt(pollId) === poll.pollId);
-}
