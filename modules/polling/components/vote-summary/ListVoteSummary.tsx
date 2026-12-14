@@ -8,6 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { limitString } from 'lib/string';
 import { getNumberWithOrdinal } from 'lib/utils';
+import { getPollOptionLabel } from 'modules/polling/helpers/getPollOptionLabel';
 import { getVoteColor } from 'modules/polling/helpers/getVoteColor';
 import { isResultDisplayApprovalBreakdown } from 'modules/polling/helpers/utils';
 import { Box } from 'theme-ui';
@@ -38,7 +39,7 @@ export function ListVoteSummary({
           }
         })
         .map((choice, index) => {
-          const choiceText = poll.options[choice].toString();
+          const choiceText = getPollOptionLabel(poll, choice);
           return (
             <Box
               key={`voter-${poll.pollId}-option-${choice}-${index}`}

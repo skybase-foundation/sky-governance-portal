@@ -16,7 +16,8 @@ import { extractWinnerInstantRunoff } from './victory_conditions/instantRunoff';
 import { extractWinnerDefault } from './victory_conditions/default';
 import { InstantRunoffResults } from '../types/instantRunoff';
 import { extractSatisfiesComparison } from './victory_conditions/comparison';
-import { hasVictoryConditionInstantRunOff, isInputFormatSingleChoice } from '../helpers/utils';
+import { getCountedBallot, hasVictoryConditionInstantRunOff } from '../helpers/utils';
+import { getPollOptionLabel } from '../helpers/getPollOptionLabel';
 import { fetchVotesByAddressForPoll } from './fetchVotesByAddress';
 import { calculatePercentage } from 'lib/utils';
 import { formatEther, parseEther } from 'viem';
@@ -61,6 +62,13 @@ export function findWinner(condition: VictoryCondition, votes: PollTallyVote[], 
   }
 }
 
+// The name is left undefined for a winner the poll does not define (a default victory condition
+// pointing at a missing option), as before, so that no placeholder is announced as the winner.
+function winningOptionName(poll: Poll, winner: number | null): string {
+  if (winner === null) return 'None found';
+  return poll.options[winner] === undefined ? poll.options[winner] : getPollOptionLabel(poll, winner);
+}
+
 export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Promise<PollTally> {
   const allDelegates = await fetchDelegateAddresses(network);
 
@@ -75,16 +83,13 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
   // Fetch votes for the poll
   const rawVotesByAddress = await fetchVotesByAddressForPoll(poll.pollId, ownerToDelegateMap, network);
 
-  // Cardinality guard: a single-choice poll must carry exactly one option per ballot.
-  // Ballots that decode to a different number of options are malformed for this format
-  // and are discarded rather than counted, so a voter cannot split or multiply their
-  // weight across options. Together with the deduplication in parseRawOptionId this
-  // closes the vote-amplification vector (Immunefi #82775). Other formats (ranked-choice,
-  // approval) legitimately carry multiple distinct options and are left untouched.
-  // isInputFormatSingleChoice also handles the legacy string-shaped inputFormat.
-  const votesByAddress = isInputFormatSingleChoice(poll.parameters)
-    ? rawVotesByAddress.filter(vote => vote.ballot.length === 1)
-    : rawVotesByAddress;
+  // Cardinality and membership guards (see getCountedBallot): a ballot that is malformed for the
+  // poll's input format, or left with no option the poll defines, is not a vote on this poll and
+  // is discarded, so it counts towards neither the voters nor the participation. The normalized
+  // ballots are the only ones used from here on, for the winner and for the displayed support.
+  const votesByAddress = rawVotesByAddress
+    .map(vote => ({ ...vote, ballot: getCountedBallot(vote.ballot, poll) }))
+    .filter(vote => vote.ballot.length > 0);
 
   // Abstain
   const abstain = poll.parameters.inputFormat.abstain ? poll.parameters.inputFormat.abstain : [0];
@@ -235,7 +240,7 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
         optionId,
         winner: winnerOption.winner === optionId,
         skySupport: formatEther(skySupport).toString(),
-        optionName: poll.options[optionId],
+        optionName: getPollOptionLabel(poll, optionId),
         eliminated: instantRunoffOption?.eliminated,
         transfer: formatEther(instantRunoffOption?.transfer || 0n).toString(),
         firstPct,
@@ -256,7 +261,7 @@ export async function fetchPollTally(poll: Poll, network: SupportedNetworks): Pr
     numVoters: votesByAddress.length,
     totalSkyParticipation: formatEther(totalSkyParticipation).toString(),
     totalSkyActiveParticipation: formatEther(totalSkyActiveParticipation).toString(),
-    winningOptionName: winnerOption.winner !== null ? poll.options[winnerOption.winner] : 'None found',
+    winningOptionName: winningOptionName(poll, winnerOption.winner),
     results,
     rounds: winnerOption.results?.rounds,
     votesByAddress
