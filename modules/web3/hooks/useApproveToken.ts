@@ -12,12 +12,11 @@ import { useWriteContractFlow } from './useWriteContractFlow';
 import { tokenNameToConfig } from '../helpers/tokenNameToConfig';
 import { WriteHook, WriteHookParams } from '../types/hooks';
 
-// Maximum possible number for ERC20 approvals (2^256 - 1)
-const MAX_UINT256 = '115792089237316195423570985008687907853269984665640564039457584007913129639935';
-
-export const useApproveUnlimitedToken = ({
+// Approves a spender for an exact amount of a token
+export const useApproveToken = ({
   name,
   addressToApprove,
+  amount,
   gas,
   enabled: paramEnabled = true,
   onSuccess,
@@ -26,6 +25,7 @@ export const useApproveUnlimitedToken = ({
 }: WriteHookParams & {
   name: TokenName;
   addressToApprove: string;
+  amount: bigint;
 }): WriteHook => {
   const chainId = useChainId();
   const tokenConfig = tokenNameToConfig(name);
@@ -34,7 +34,7 @@ export const useApproveUnlimitedToken = ({
     address: tokenConfig?.address[chainId],
     abi: tokenConfig?.abi,
     functionName: 'approve',
-    args: [addressToApprove as `0x${string}`, MAX_UINT256],
+    args: [addressToApprove as `0x${string}`, amount],
     chainId,
     enabled: paramEnabled,
     gas,

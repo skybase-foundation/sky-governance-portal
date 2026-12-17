@@ -10,6 +10,7 @@ import { Card, Heading, Box, Flex, Button, Text, Spinner, Divider } from 'theme-
 import { SupportedNetworks } from 'modules/web3/constants/networks';
 import VotingWeight from './VotingWeight';
 import PollBar from './BallotPollBar';
+import { PollListItem } from '../types';
 import { useContext } from 'react';
 import { BallotContext } from '../context/BallotContext';
 import { InternalLink } from 'modules/app/components/InternalLink';
@@ -19,9 +20,10 @@ type Props = {
   activePollCount: number;
   network: SupportedNetworks;
   activePollIds: number[];
+  polls: PollListItem[];
 };
 
-export default function BallotBox({ activePollCount, network, activePollIds }: Props): JSX.Element {
+export default function BallotBox({ activePollCount, network, activePollIds, polls }: Props): JSX.Element {
   const { transaction, ballotCount, clearBallot } = useContext(BallotContext);
 
   return (
@@ -46,7 +48,7 @@ export default function BallotBox({ activePollCount, network, activePollIds }: P
         </Card>
       ) : (
         <Card variant="compact" p={[0, 0]}>
-          <PollBar activePollCount={activePollCount} activePollIds={activePollIds} />
+          <PollBar activePollCount={activePollCount} activePollIds={activePollIds} polls={polls} />
 
           <Divider />
           <Box sx={{ borderBottom: '1px solid secondaryMuted', px: 3, py: 2 }}>

@@ -12,12 +12,7 @@ import { SupportedChainId } from './chainID';
 import { INDEXER_URL } from 'modules/gql/gql.constants';
 
 export enum SupportedConnectors {
-  METAMASK = 'MetaMask',
-  WALLET_CONNECT = 'WalletConnect',
-  COINBASE_WALLET = 'Coinbase Wallet',
-  GNOSIS_SAFE = 'Gnosis Safe',
-  NETWORK = 'Network',
-  MOCK = 'Mock'
+  GNOSIS_SAFE = 'Gnosis Safe'
 }
 
 export enum SupportedNetworks {
@@ -81,18 +76,3 @@ export const CHAIN_INFO: ChainInfo = {
 };
 
 export const DEFAULT_NETWORK = CHAIN_INFO[SupportedChainId.MAINNET];
-
-export const ETH_TX_STATE_DIFF_ENDPOINT = (network: SupportedNetworks): string =>
-  `https://statediff.ethtx.info/api/decode/state-diffs/${network}`;
-
-export const SIMULATE_TX_GAS = '0x1c6b9e'; // 1862558 wei
-
-export const SIMULATE_TX_GAS_PRICE = '0x23bd501f00'; // 153500000000 wei or 153.5 Gwei
-
-export const SIGNATURE_CAST = '0x96d373e5'; // Signature for 'cast()'
-
-export const SIMULATE_TX_VALUE = '0';
-
-export const SIMULATE_TX_FROM = '0x5cab1e5286529370880776461c53a0e47d74fb63'; // The chief-keeper EOA, owned by TO, used to cast spells
-
-export const AVG_BLOCKS_PER_DAY = 6500;

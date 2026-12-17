@@ -33,8 +33,12 @@ export const getExecutiveProposalsCacheKey = (
   endDate = 0
 ): string => `proposals-${start}-${limit}-${sortBy}-${startDate}-${endDate}`;
 
-export const getAddressStatsCacheKey = (address: string | string[]): string =>
-  `address-stats-${Array.isArray(address) ? address.join('-') : address}`.toLowerCase();
+// Built from the lowercased, de-duplicated and sorted set of addresses, so that repeating or
+// reordering them cannot produce a new key for the same data.
+export const getAddressStatsCacheKey = (address: string | string[]): string => {
+  const addresses = (Array.isArray(address) ? address : [address]).map(a => a.toLowerCase());
+  return `address-stats-${[...new Set(addresses)].sort().join('-')}`;
+};
 
 export const getAddressDelegationHistoryCacheKey = (address: string): string =>
   `address-delegation-history-${address.toLowerCase()}`;

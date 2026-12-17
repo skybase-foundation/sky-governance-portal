@@ -8,17 +8,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { isAddress } from 'viem';
 import { isValid, format } from 'date-fns';
-import { DecodedDiffAPIResponse, SimulationDiffAPIResponse, SpellDiff } from '../types';
 import { cutMiddle } from 'lib/string';
-// import { DecodedDiffAPIResponse, SimulationDiffAPIResponse, SpellDiff } from '../types';
-
-// Standardize the diff properties and use the decoded ones when available
-export const validateDiff = (diff: DecodedDiffAPIResponse | SimulationDiffAPIResponse): SpellDiff => ({
-  contract: (diff as DecodedDiffAPIResponse).decoded_contract ?? diff.contract,
-  location: (diff as DecodedDiffAPIResponse).decoded_location ?? diff.location,
-  fromVal: (diff as DecodedDiffAPIResponse).decoded_from_val ?? diff.from_val,
-  toVal: (diff as DecodedDiffAPIResponse).decoded_to_val ?? diff.to_val
-});
 
 export const formatLocation = (location: string): string => {
   if (location.indexOf(']') !== -1) {

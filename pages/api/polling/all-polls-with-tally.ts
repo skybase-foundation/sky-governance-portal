@@ -252,7 +252,7 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse<P
           };
         }
 
-        // Get the tally for this poll
+        // Get the tally for this poll, from the cache when it is there
         const tally = await getPollTally(fullPoll, network);
         
         return {

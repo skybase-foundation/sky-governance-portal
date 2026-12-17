@@ -6,8 +6,6 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 
 */
 
-import fetch from 'node-fetch';
-
 import fs from 'fs';
 
 // Fetch and write information from the community repo, during build time, to be used by the gov portal

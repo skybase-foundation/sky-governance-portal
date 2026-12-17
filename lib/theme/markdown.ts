@@ -39,6 +39,11 @@ export const markdown = {
       textDecoration: 'none',
       ':hover': { color: 'accentBlueEmphasis' }
     },
+    // Images wider than the content shrink to fit
+    img: {
+      maxWidth: '100%',
+      height: 'auto'
+    },
     '& > :first-of-type': {
       mt: 0
     },

@@ -455,6 +455,7 @@ const PollingOverview = ({
                   network={network}
                   activePollCount={activePollIds.length}
                   activePollIds={activePollIds}
+                  polls={polls}
                 />
               </ErrorBoundary>
             )}

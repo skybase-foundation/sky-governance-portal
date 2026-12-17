@@ -10,6 +10,7 @@ import { Button, Flex, Text } from 'theme-ui';
 import { Delegate, DelegateInfo, DelegatePaginated } from '../../types';
 import { formatValue } from 'lib/string';
 import EtherscanLink from 'modules/web3/components/EtherscanLink';
+import { DelegateContractDetails } from './DelegateContractDetails';
 import { useNetwork } from 'modules/app/hooks/useNetwork';
 
 type Props = {
@@ -40,15 +41,9 @@ export const ConfirmContent = ({
       <Text sx={{ mt: 4 }}>
         You are delegating{' '}
         <Text sx={{ fontWeight: 'bold', display: 'inline' }}>{formatValue(skyToDeposit, 'wad', 6)} SKY</Text>{' '}
-        to delegate contract{' '}
-        <EtherscanLink
-          type="address"
-          showAddress
-          hash={voteDelegateAddress}
-          network={network}
-          styles={{ justifyContent: 'center' }}
-        />
+        to this delegate contract:
       </Text>
+      <DelegateContractDetails name={delegate.name} address={voteDelegateAddress} />
       <Text sx={{ color: 'secondaryEmphasis', mt: 4 }}>
         This delegate contract was created by{' '}
         <EtherscanLink

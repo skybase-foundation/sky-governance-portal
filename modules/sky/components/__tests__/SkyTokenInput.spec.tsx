@@ -36,6 +36,15 @@ describe('SkyTokenInput', () => {
     expect(component).toHaveTextContent('Hey');
   });
 
+  test('Should show a value it is mounted with, and stay empty for zero', async () => {
+    const { unmount } = renderSKYInput({ value: parseEther('7.25') });
+    expect(screen.getByLabelText('sky-input')).toHaveValue(7.25);
+    unmount();
+
+    renderSKYInput({ value: parseEther('0') });
+    expect(screen.getByLabelText('sky-input')).toHaveValue(null);
+  });
+
   test('Should reflect the balance of SKY', async () => {
     const props: Partial<SkyTokenInputProps> = {
       balance: parseEther('24.5')

@@ -14,8 +14,6 @@ import { DialogOverlay } from '@reach/dialog';
 import { useChains, useClient, useSwitchChain } from 'wagmi';
 import Icon from 'modules/app/components/Icon';
 
-export type ChainIdError = null | 'network mismatch' | 'unsupported network';
-
 const walletButtonStyle: ThemeUICSSObject = {
   cursor: 'pointer',
   width: '100%',

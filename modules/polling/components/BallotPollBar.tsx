@@ -14,16 +14,21 @@ import { useAccount } from 'modules/app/hooks/useAccount';
 import { useContext } from 'react';
 import { BallotContext } from '../context/BallotContext';
 import SkeletonThemed from 'modules/app/components/SkeletonThemed';
+import { extractCurrentPollVote } from '../helpers/utils';
+import { PollListItem } from '../types';
 
 type Props = {
   activePollCount: number;
   activePollIds: number[];
+  // Definitions of the polls shown on the page, used to tell which on-chain votes count
+  polls: PollListItem[];
   voted?: boolean;
 };
 
 export default function BallotPollBar({
   activePollCount,
   activePollIds,
+  polls,
   voted,
   ...props
 }: Props): JSX.Element {
@@ -36,17 +41,23 @@ export default function BallotPollBar({
   const ballotToPick = voted ? previousBallot : ballot;
   const ballotLength = voted ? Object.keys(previousBallot).length : ballotCount;
 
-  const allUserVotesActiveCount = allUserVotes
-    ? allUserVotes.map(vote => activePollIds.find(pollId => pollId === vote.pollId)).filter(poll => !!poll)
-        .length
-    : 0;
+  // The user's vote on a poll as the tally counts it, the same one the voting badge and QuickVote
+  // show: a ballot the tally discards leaves the poll available. Without the poll definition
+  // (an active poll that is not loaded on the page) the on-chain ballot is taken as is.
+  const currentVoteOf = (pollId: number): number[] | null => {
+    const poll = polls.find(p => p.pollId === pollId);
+    if (poll) return extractCurrentPollVote(poll, allUserVotes);
+    return allUserVotes?.find(vote => vote.pollId === pollId)?.ballot || null;
+  };
+
+  const allUserVotesActiveCount = activePollIds.filter(pollId => currentVoteOf(pollId) !== null).length;
 
   const availablePollsLength = activePollCount - allUserVotesActiveCount;
 
   const edits = Object.keys(ballotToPick).filter(pollId => {
-    const existingVote = allUserVotes?.find(vote => vote.pollId === parseInt(pollId));
+    const existingVote = currentVoteOf(parseInt(pollId));
     if (existingVote) {
-      return isEqual(existingVote.ballot, ballotToPick[pollId].option);
+      return isEqual(existingVote, ballotToPick[pollId].option);
     }
     return false;
   }).length;

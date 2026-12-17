@@ -18,7 +18,6 @@ import {
 import { Delegate, DelegationHistory } from 'modules/delegates/types';
 import { DelegateStatusEnum } from 'modules/delegates/delegates.constants';
 import { DelegateSKYDelegatedStats } from './DelegateSKYDelegatedStats';
-// import { DelegateSKYChart } from './DelegateSKYChart';
 import useSWR, { useSWRConfig } from 'swr';
 import { fetchJson } from 'lib/fetchJson';
 import { PollingParticipationOverview } from 'modules/polling/components/PollingParticipationOverview';
@@ -54,46 +53,50 @@ export function DelegateDetail({ delegate }: PropTypes): React.ReactElement {
 
   const fetchSize = 50;
   const pageSize = 10;
-  
+
   const [allDelegators, setAllDelegators] = useState<DelegationHistory[]>([]);
   const [delegatorCount, setDelegatorCount] = useState<number | undefined>(undefined);
   const [isLoadingDelegators, setIsLoadingDelegators] = useState(false);
   const [apiOffset, setApiOffset] = useState(0);
   const [displayedCount, setDisplayedCount] = useState(pageSize);
 
-  const fetchDelegators = useCallback(async (offset = 0, append = false) => {
-    if (!delegate.voteDelegateAddress) return;
-    
-    setIsLoadingDelegators(true);
-    
-    try {
-      const response = await fetchJson(
-        `/api/delegates/${delegate.voteDelegateAddress}/delegators?network=${network}&offset=${offset}&limit=${fetchSize}`
-      );
-      
-      if (append) {
-        setAllDelegators(prev => {
-          const newData = [...prev, ...response.delegators];
-          setDisplayedCount(currentDisplayed => Math.min(currentDisplayed + pageSize, newData.length));
-          return newData;
-        });
-      } else {
-        setAllDelegators(response.delegators);
-        setDisplayedCount(pageSize);
+  const fetchDelegators = useCallback(
+    async (offset = 0, append = false) => {
+      if (!delegate.voteDelegateAddress) return;
+
+      setIsLoadingDelegators(true);
+
+      try {
+        const response = await fetchJson(
+          `/api/delegates/${delegate.voteDelegateAddress}/delegators?network=${network}&offset=${offset}&limit=${fetchSize}`
+        );
+
+        if (append) {
+          setAllDelegators(prev => {
+            const newData = [...prev, ...response.delegators];
+            setDisplayedCount(currentDisplayed => Math.min(currentDisplayed + pageSize, newData.length));
+            return newData;
+          });
+        } else {
+          setAllDelegators(response.delegators);
+          setDisplayedCount(pageSize);
+        }
+
+        setDelegatorCount(response.total);
+        setApiOffset(offset);
+      } catch (error) {
+        console.error('Error fetching delegators:', error);
+      } finally {
+        setIsLoadingDelegators(false);
       }
-      
-      setDelegatorCount(response.total);
-      setApiOffset(offset);
-    } catch (error) {
-      console.error('Error fetching delegators:', error);
-    } finally {
-      setIsLoadingDelegators(false);
-    }
-  }, [delegate.voteDelegateAddress, network, fetchSize]);
+    },
+    [delegate.voteDelegateAddress, network, fetchSize]
+  );
 
   const handleLoadMore = useCallback(() => {
-    const needsApiCall = displayedCount >= allDelegators.length && allDelegators.length < (delegatorCount || 0);
-    
+    const needsApiCall =
+      displayedCount >= allDelegators.length && allDelegators.length < (delegatorCount || 0);
+
     if (needsApiCall) {
       const newOffset = apiOffset + fetchSize;
       fetchDelegators(newOffset, true);
@@ -135,12 +138,6 @@ export function DelegateDetail({ delegate }: PropTypes): React.ReactElement {
             />
           </Box>
           <Divider />
-
-          {/* <Box sx={{ pl: [3, 4], pr: [3, 4], pb: [3, 4] }}>
-            <DelegateSKYChart delegate={delegate} />
-          </Box>
-          <Divider /> */}
-
         </>
       ) : (
         <Box p={[3, 4]} mt={1}>

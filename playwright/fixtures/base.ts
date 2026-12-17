@@ -25,5 +25,3 @@ export const test = base.extend<Fixtures>({
     await use(new DelegatePage(page));
   }
 });
-
-export { expect } from '@playwright/test';

@@ -29,9 +29,11 @@ type Props = {
   close: () => void;
   proposal?: Proposal;
   address?: string;
+  // Title to show when voting by address, for an address known to be a published proposal
+  title?: string;
 };
 
-const VoteModal = ({ close, proposal, address }: Props): JSX.Element => {
+const VoteModal = ({ close, proposal, address, title }: Props): JSX.Element => {
   const [txStatus, setTxStatus] = useState<TxStatus>(TxStatus.IDLE);
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
 
@@ -105,6 +107,7 @@ const VoteModal = ({ close, proposal, address }: Props): JSX.Element => {
         {txStatus === TxStatus.IDLE && (
           <DefaultVoteModalView
             proposal={proposal}
+            title={title}
             close={close}
             vote={vote}
             voteDisabled={voteDisabled}

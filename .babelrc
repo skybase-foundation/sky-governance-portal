@@ -11,12 +11,5 @@
         }
       ]
     ],
-    "plugins": ["superjson-next"],
-    "env": {
-      "cypress-test": {
-        "plugins": [
-          ["istanbul"]
-        ]
-      }
-    }
+    "plugins": ["superjson-next"]
 }

@@ -17,6 +17,7 @@ import { Poll } from 'modules/polling/types';
 import Hash from 'ipfs-only-hash';
 import { formatDateWithTime } from 'lib/datetime';
 import { markdownToHtml } from 'lib/markdown';
+import { stripLeadingHeading } from 'lib/stripLeadingHeading';
 import { HeadComponent } from 'modules/app/components/layout/Head';
 import { useAccount } from 'modules/app/hooks/useAccount';
 import { ExternalLink } from 'modules/app/components/ExternalLink';
@@ -32,11 +33,6 @@ const generateIPFSHash = async (data, options) => {
   const bufferData = Buffer.from(data, options.encoding || 'ascii');
   const hash = await Hash.of(bufferData);
   return hash;
-};
-
-const editMarkdown = (content, title) => {
-  //replace title from markdown content with the title in the frontmatter
-  return content.replace(/^<h1>.*<\/h1>|^<h2>.*<\/h2>/, `<h2>${title}</h2>`);
 };
 
 const CreateText = ({ children }) => {
@@ -93,6 +89,7 @@ const PollingCreate = (): React.ReactElement => {
   const [poll, setPoll] = useState<Poll | undefined>();
   const [pollErrors, setPollErrors] = useState<string[]>([]);
   const [contentHtml, setContentHtml] = useState<string>('');
+  const previewBody = stripLeadingHeading(contentHtml);
   const [creating, setCreating] = useState(false);
   const { account } = useAccount();
   const network = useNetwork();
@@ -228,10 +225,17 @@ const PollingCreate = (): React.ReactElement => {
                     )}
                     <Label>Proposal</Label>
                     <CreateText>
-                      <Box
-                        sx={{ variant: 'markdown.default', p: [3, 4] }}
-                        dangerouslySetInnerHTML={{ __html: editMarkdown(contentHtml, poll?.title) }}
-                      />
+                      <Box sx={{ variant: 'markdown.default', p: [3, 4] }}>
+                        {/* The title of the frontmatter replaces the one that opens the content.
+                            It is author input, so it is rendered as text and never as HTML. */}
+                        {poll?.title && previewBody !== contentHtml && (
+                          <h2 data-testid="poll-create-preview-title">{poll.title}</h2>
+                        )}
+                        <Box
+                          sx={{ variant: 'markdown.default' }}
+                          dangerouslySetInnerHTML={{ __html: previewBody }}
+                        />
+                      </Box>
                     </CreateText>
                     <Flex>
                       <Button

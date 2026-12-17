@@ -20,6 +20,9 @@ import { ApiError } from 'modules/app/api/ApiError';
 import validateQueryParam from 'modules/app/api/validateQueryParam';
 import { validateAddress } from 'modules/web3/api/validateAddress';
 
+// Upper bound on how many addresses a single request can ask for.
+export const MAX_ADDRESSES = 3;
+
 /**
  * @swagger
  * definitions:
@@ -161,7 +164,7 @@ import { validateAddress } from 'modules/web3/api/validateAddress';
  *           type: string # While the API can handle string[], Swagger defines as string for simplicity.
  *                        # For multiple addresses, they can be passed as repeated query params: address=0x1&address=0x2
  *         required: true
- *         description: Ethereum address to check. Can be supplied multiple times for multiple addresses.
+ *         description: Ethereum address to check. Can be supplied multiple times, up to a maximum of 3 addresses. Duplicates are ignored and the order does not matter.
  *       - in: query
  *         name: network
  *         schema:
@@ -177,6 +180,8 @@ import { validateAddress } from 'modules/web3/api/validateAddress';
  *           application/json:
  *             schema:
  *               $ref: '#/definitions/AddressStats'
+ *       '400':
+ *         description: "Missing or invalid address, or more than 3 addresses supplied."
  *
  */
 export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) => {
@@ -192,15 +197,33 @@ export default withApiHandler(async (req: NextApiRequest, res: NextApiResponse) 
     new ApiError('Invalid network', 400, 'Invalid network')
   ) as SupportedNetworks;
 
-  // Make sure the address exists
-  const tmpAddresses = typeof req.query.address === 'string' ? [req.query.address] : req.query.address || [];
-  const addresses = await Promise.all(
-    tmpAddresses
-      ?.filter(i => !!i)
-      .map(tmpAddress =>
-        validateAddress(tmpAddress, new ApiError('Address stats, Invalid address', 400, 'Invalid address'))
-      )
+  // Bound the work a single request can ask for before doing any of it: the cap applies to the raw
+  // list, so an oversized request is rejected without resolving ENS names, reading the cache or
+  // querying the indexer.
+  const rawAddresses = (
+    typeof req.query.address === 'string' ? [req.query.address] : req.query.address || []
+  ).filter(i => !!i);
+
+  if (rawAddresses.length === 0) {
+    throw new ApiError('Address stats, missing address', 400, 'Missing address');
+  }
+
+  if (rawAddresses.length > MAX_ADDRESSES) {
+    throw new ApiError(
+      'Address stats, too many addresses',
+      400,
+      `A maximum of ${MAX_ADDRESSES} addresses is supported`
+    );
+  }
+
+  // De-duplicate before validating (validation may resolve ENS names over the network) and again
+  // afterwards, since different inputs can resolve to the same address.
+  const validatedAddresses = await Promise.all(
+    [...new Set(rawAddresses)].map(tmpAddress =>
+      validateAddress(tmpAddress, new ApiError('Address stats, Invalid address', 400, 'Invalid address'))
+    )
   );
+  const addresses = [...new Set(validatedAddresses.map(a => a.toLowerCase()))].sort();
 
   invariant(isSupportedNetwork(network), `unsupported network ${network}`);
 

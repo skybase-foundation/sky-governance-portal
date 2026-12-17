@@ -9,6 +9,7 @@ SPDX-License-Identifier: AGPL-3.0-or-later
 import { Box, Button, Card, Divider, Flex, Text } from 'theme-ui';
 import Icon from 'modules/app/components/Icon';
 import ActivePollsBox from './ActivePollsBox';
+import { PollListItem } from '../../types';
 import { useContext, useEffect } from 'react';
 import { BallotContext } from '../../context/BallotContext';
 import LocalIcon from 'modules/app/components/Icon';
@@ -30,11 +31,13 @@ export default function ReviewBox({
   account,
   activePollCount,
   activePollIds,
+  polls,
   ballotPollIds
 }: {
   account: string;
   activePollCount: number;
   activePollIds: number[];
+  polls: PollListItem[];
   ballotPollIds: string[];
 }): JSX.Element {
   const {
@@ -106,7 +109,7 @@ export default function ReviewBox({
   return (
     <Box>
       {ballotStep === 'initial' && (
-        <ActivePollsBox activePollCount={activePollCount} activePollIds={activePollIds}>
+        <ActivePollsBox activePollCount={activePollCount} activePollIds={activePollIds} polls={polls}>
           <Flex p={3} sx={{ flexDirection: 'column', width: '100%', m: '0' }}>
             <Button
               onClick={onClickSubmitBallot}

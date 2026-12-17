@@ -12,9 +12,11 @@ import { tokenNameToConfig } from '../helpers/tokenNameToConfig';
 
 type TokenAllowanceResponse = {
   data?: boolean;
+  // The raw allowance, defined as soon as it has been read, including when it is 0
+  allowance?: bigint;
   loading: boolean;
   error?: Error | null;
-  mutate: () => void;
+  mutate: () => Promise<unknown>;
 };
 
 // Checks if the user allowed the spending of a token and contract address
@@ -45,6 +47,7 @@ export const useTokenAllowance = (
 
   return {
     data: data ? (data as bigint) > amount : undefined,
+    allowance: typeof data === 'bigint' ? data : undefined,
     loading: !error && !data,
     error,
     mutate

@@ -10,27 +10,7 @@ import { cloneElement } from 'react';
 import { jsx } from 'theme-ui';
 import { css, ThemeUIStyleObject } from '@theme-ui/css';
 
-import round from 'lodash/round';
 import logger from './logger';
-import { pad, trim } from 'viem';
-
-export function timeoutPromise(ms: number, promise: Promise<any>): Promise<any> {
-  return new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      reject('promise timeout');
-    }, ms);
-    promise.then(
-      res => {
-        clearTimeout(timeoutId);
-        resolve(res);
-      },
-      err => {
-        clearTimeout(timeoutId);
-        reject(err);
-      }
-    );
-  });
-}
 
 export function wait(duration: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, duration));
@@ -101,14 +81,6 @@ export const sortBytesArray = (_array: string[]) =>
     return BigInt(a.toLowerCase()) > BigInt(b.toLowerCase()) ? 1 : -1;
   });
 
-export const formatRound = (num, decimals = 2) =>
-  isNaN(num) ? '----' : round(num, decimals).toLocaleString(undefined, { minimumFractionDigits: decimals });
-
-export const paddedArray = (k, value) =>
-  Array.from({ length: k })
-    .map(() => 0)
-    .concat(...value);
-
 export const toBuffer = (number: string, opts) => {
   let hex = BigInt(number).toString(16);
 
@@ -164,9 +136,6 @@ export const fromBuffer = (buf, opts) => {
   }
   return BigInt('0x' + hex.join(''));
 };
-
-export const paddedBytes32ToAddress = (hex: string): string =>
-  hex.length > 42 ? pad(trim(hex as `0x${string}`), { size: 20 }) : hex;
 
 export const objectToGetParams = (object: { [key: string]: string | number | undefined | null }): string => {
   const params = Object.entries(object)
@@ -235,10 +204,6 @@ export function openWindowWithUrl(url: string): void {
   windowOpen(url, windowConfig);
 }
 
-export function isExponential(numberToCheck: number): boolean {
-  return numberToCheck.toString().includes('e');
-}
-
 export function calculatePercentage(value: bigint, total: bigint, decimals = 0): number {
   const scale = BigInt(10 ** decimals);
   // Multiply first, then add half of total amount to fix the truncating issue with big ints.
@@ -246,27 +211,4 @@ export function calculatePercentage(value: bigint, total: bigint, decimals = 0):
   // after the truncation is equivalent to rounding the result.
   const percentage = (value * 100n * scale + total / 2n) / total;
   return Number(percentage) / 10 ** decimals;
-}
-
-export function splitBlockRange(
-  startBlockParam: bigint,
-  endBlockParam: bigint,
-  chunkSize = 5000000n
-): { startBlock: bigint; endBlock: bigint }[] {
-  const ranges: { startBlock: bigint; endBlock: bigint }[] = [];
-
-  // Iterate from startBlock to endBlock in increments of chunkSize
-  for (let current = startBlockParam; current <= endBlockParam; current += chunkSize) {
-    // Calculate the end of the current chunk.
-    // Subtract 1 because the range is inclusive.
-    const chunkEnd = current + chunkSize - 1n;
-
-    // If the calculated chunkEnd exceeds endBlock, use endBlock instead.
-    ranges.push({
-      startBlock: current,
-      endBlock: chunkEnd > endBlockParam ? endBlockParam : chunkEnd
-    });
-  }
-
-  return ranges;
 }

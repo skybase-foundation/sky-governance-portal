@@ -14,12 +14,13 @@ import Stack from 'modules/app/components/layout/layouts/Stack';
 import { SkyTokenInput } from './SkyTokenInput';
 import TxIndicators from 'modules/app/components/TxIndicators';
 import { BoxWithClose } from 'modules/app/components/BoxWithClose';
-import { useApproveUnlimitedToken } from 'modules/web3/hooks/useApproveUnlimitedToken';
+import { useApproveToken } from 'modules/web3/hooks/useApproveToken';
 import { useAccount } from 'modules/app/hooks/useAccount';
 import { useTokenAllowance } from 'modules/web3/hooks/useTokenAllowance';
 import { useLockSky } from '../hooks/useLockSky';
 import { Tokens } from 'modules/web3/constants/tokens';
 import { useChainId } from 'wagmi';
+import { formatEther } from 'viem';
 import { chiefAddress } from 'modules/contracts/generated';
 import { TxStatus } from 'modules/web3/constants/transaction';
 import { useSkyBalance } from '../hooks/useSkyBalance';
@@ -38,27 +39,35 @@ const ModalContent = ({
   const chainId = useChainId();
   const { data: skyBalance } = useSkyBalance(account);
 
-  const { data: chiefAllowance, mutate: mutateTokenAllowance } = useTokenAllowance(
+  const { allowance: chiefAllowance, mutate: mutateTokenAllowance } = useTokenAllowance(
     Tokens.SKY,
-    100000000n,
+    0n,
     account,
     chiefAddress[chainId]
   );
 
-  const approve = useApproveUnlimitedToken({
+  // Chief.lock pulls exactly the locked amount, so only that amount is approved
+  const hasAllowance = chiefAllowance !== undefined && skyToDeposit > 0n && chiefAllowance >= skyToDeposit;
+  const needsApproval = chiefAllowance !== undefined && skyToDeposit > 0n && chiefAllowance < skyToDeposit;
+
+  const approve = useApproveToken({
     name: Tokens.SKY,
     addressToApprove: chiefAddress[chainId],
+    amount: skyToDeposit,
     onStart: () => {
       setTxStatus(TxStatus.LOADING);
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      // Read the new allowance before leaving the pending screen, so the approve button is not shown again
+      await mutateTokenAllowance();
       // Once the approval is successful, return to tx idle so we can lock
       setTxStatus(TxStatus.IDLE);
-      mutateTokenAllowance();
+      lock.retryPrepare();
     },
     onError: () => {
       setTxStatus(TxStatus.ERROR);
-    }
+    },
+    enabled: needsApproval
   });
 
   const lock = useLockSky({
@@ -69,11 +78,12 @@ const ModalContent = ({
     onSuccess: () => {
       setTxStatus(TxStatus.SUCCESS);
       mutateLockedSky?.();
+      mutateTokenAllowance();
     },
     onError: () => {
       setTxStatus(TxStatus.ERROR);
     },
-    enabled: !!chiefAllowance
+    enabled: hasAllowance
   });
 
   return (
@@ -123,14 +133,18 @@ const ModalContent = ({
             )}
           </Stack>
         )}
-        {txStatus === TxStatus.IDLE && chiefAllowance && (
+        {txStatus === TxStatus.IDLE && (
           <Stack gap={2}>
             <Box sx={{ textAlign: 'center' }}>
               <Text as="p" variant="microHeading">
                 Deposit into voting contract
               </Text>
               <Text as="p" sx={{ color: 'secondaryEmphasis', fontSize: 3, mt: 3 }}>
-                Input the amount of SKY to deposit into the voting contract.
+                {needsApproval
+                  ? `Approve the voting contract to transfer exactly ${formatEther(
+                      skyToDeposit
+                    )} SKY from your wallet, then deposit it.`
+                  : 'Input the amount of SKY to deposit into the voting contract.'}
               </Text>
             </Box>
 
@@ -138,43 +152,33 @@ const ModalContent = ({
               <SkyTokenInput value={skyToDeposit} onChange={setSkyToDeposit} balance={skyBalance} />
             </Box>
 
-            <Button
-              data-testid="button-deposit-sky"
-              sx={{ flexDirection: 'column', width: '100%', alignItems: 'center' }}
-              disabled={
-                skyToDeposit === 0n || skyToDeposit > (skyBalance || 0n) || lock.isLoading || !lock.prepared
-              }
-              onClick={() => {
-                setTxStatus(TxStatus.INITIALIZED);
-                lock.execute();
-              }}
-            >
-              Deposit SKY
-            </Button>
-          </Stack>
-        )}
-        {txStatus === TxStatus.IDLE && !chiefAllowance && (
-          <Stack gap={3}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Text as="p" variant="microHeading">
-                Approve voting contract
-              </Text>
-              <Text as="p" sx={{ color: 'secondaryEmphasis', fontSize: 3, mt: 3 }}>
-                Approve the transfer of SKY to the voting contract.
-              </Text>
-            </Box>
-
-            <Button
-              sx={{ flexDirection: 'column', width: '100%', alignItems: 'center' }}
-              disabled={approve.isLoading || !approve.prepared}
-              onClick={() => {
-                setTxStatus(TxStatus.INITIALIZED);
-                approve.execute();
-              }}
-              data-testid="deposit-approve-button"
-            >
-              Approve
-            </Button>
+            {needsApproval ? (
+              <Button
+                sx={{ flexDirection: 'column', width: '100%', alignItems: 'center' }}
+                disabled={skyToDeposit > (skyBalance || 0n) || approve.isLoading || !approve.prepared}
+                onClick={() => {
+                  setTxStatus(TxStatus.INITIALIZED);
+                  approve.execute();
+                }}
+                data-testid="deposit-approve-button"
+              >
+                Approve {formatEther(skyToDeposit)} SKY
+              </Button>
+            ) : (
+              <Button
+                data-testid="button-deposit-sky"
+                sx={{ flexDirection: 'column', width: '100%', alignItems: 'center' }}
+                disabled={
+                  !hasAllowance || skyToDeposit > (skyBalance || 0n) || lock.isLoading || !lock.prepared
+                }
+                onClick={() => {
+                  setTxStatus(TxStatus.INITIALIZED);
+                  lock.execute();
+                }}
+              >
+                Deposit SKY
+              </Button>
+            )}
           </Stack>
         )}
       </Box>
